@@ -56,8 +56,23 @@ public final class AiModels {
 
   public record AgentPlanRequest(String message, List<AgentEnvironment> environments) {}
 
-  public record AgentPlanArguments(String environment, String commitSha) {}
+  public record AgentPlanArguments(
+      String environment, String commitSha, Integer minReplicas, Integer maxReplicas) {}
 
   /** A proposal only; the backend validates the tool and arguments before anything runs. */
   public record AgentPlan(String reply, String tool, AgentPlanArguments arguments, String mode) {}
+
+  /** Measured evidence of one cost recommendation; the AI explains it, it never adds numbers. */
+  public record CostExplainRequest(
+      String recommendationType,
+      String title,
+      java.util.Map<String, Object> evidence,
+      double savingsLow,
+      double savingsHigh,
+      String currency) {}
+
+  /**
+   * @param mode LLM or RULES (deterministic template when no model is configured)
+   */
+  public record CostExplanation(String explanation, String mode) {}
 }

@@ -8,6 +8,7 @@ from app.core.config import Settings, get_settings
 from app.rag.store import VectorStore
 from app.services.agent import AgentPlanner
 from app.services.assistant import AssistantService
+from app.services.costs import CostExplainer
 from app.services.indexing import IndexingService
 from app.services.llm import LlmClient
 
@@ -41,3 +42,10 @@ def get_agent_planner(
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> AgentPlanner:
     return AgentPlanner(llm, settings.ai_configured)
+
+
+def get_cost_explainer(
+    llm: Annotated[LlmClient, Depends(get_llm)],
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> CostExplainer:
+    return CostExplainer(llm, settings.ai_configured)
