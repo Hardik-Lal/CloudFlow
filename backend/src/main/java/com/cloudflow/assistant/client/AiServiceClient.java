@@ -1,5 +1,7 @@
 package com.cloudflow.assistant.client;
 
+import com.cloudflow.assistant.client.AiModels.AgentPlan;
+import com.cloudflow.assistant.client.AiModels.AgentPlanRequest;
 import com.cloudflow.assistant.client.AiModels.AnalysisRequest;
 import com.cloudflow.assistant.client.AiModels.Answer;
 import com.cloudflow.assistant.client.AiModels.GeneratedArtifact;
@@ -102,6 +104,12 @@ public class AiServiceClient {
                 .body(request)
                 .retrieve()
                 .body(GeneratedArtifact.class));
+  }
+
+  public AgentPlan planAgent(AgentPlanRequest request) {
+    return call(
+        () ->
+            restClient.post().uri("/v1/agent/plan").body(request).retrieve().body(AgentPlan.class));
   }
 
   private <T> T call(Supplier<T> request) {

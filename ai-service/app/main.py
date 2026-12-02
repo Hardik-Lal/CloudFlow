@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from app.api.routes import assistant, health, knowledge
+from app.api.routes import agent, assistant, health, knowledge
 from app.core.config import get_settings
 from app.db.database import create_pool, run_migrations
 from app.services.llm import LlmUnavailableError, OpenAiLlmClient
@@ -46,6 +46,7 @@ def create_app(*, manage_resources: bool = True) -> FastAPI:
     app.include_router(health.router)
     app.include_router(knowledge.router)
     app.include_router(assistant.router)
+    app.include_router(agent.router)
 
     @app.exception_handler(LlmUnavailableError)
     async def llm_unavailable(_: Request, exc: LlmUnavailableError) -> JSONResponse:

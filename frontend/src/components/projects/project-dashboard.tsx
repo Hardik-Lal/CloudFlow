@@ -11,6 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useProject, useSyncProject } from "@/hooks/use-projects";
 import { errorMessage } from "@/lib/api/errors";
 import type { Project } from "@/lib/api/types";
+import { AgentPanel } from "@/components/agent/agent-panel";
 import { AssistantPanel } from "@/components/assistant/assistant-panel";
 import { ArtifactList } from "@/components/artifacts/artifact-list";
 import { ProjectDeployments } from "@/components/deployments/project-deployments";
@@ -88,6 +89,7 @@ function ProjectView({ project }: { project: Project }) {
           <TabsTrigger value="pipelines">CI/CD</TabsTrigger>
           <TabsTrigger value="artifacts">Artifacts</TabsTrigger>
           <TabsTrigger value="assistant">AI Assistant</TabsTrigger>
+          <TabsTrigger value="agent">AI Agent</TabsTrigger>
           <TabsTrigger value="branches">Branches</TabsTrigger>
           <TabsTrigger value="settings">Settings</TabsTrigger>
         </TabsList>
@@ -114,6 +116,9 @@ function ProjectView({ project }: { project: Project }) {
         </TabsContent>
         <TabsContent value="assistant" className="pt-4">
           <AssistantPanel project={project} />
+        </TabsContent>
+        <TabsContent value="agent" className="pt-4">
+          <AgentPanel project={project} />
         </TabsContent>
         <TabsContent value="branches" className="pt-4">
           <BranchTable project={project} />

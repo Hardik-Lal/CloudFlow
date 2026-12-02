@@ -20,6 +20,8 @@ export const queryKeys = {
     pipelines: (projectId: string) => ["projects", projectId, "pipelines"] as const,
     knowledge: (projectId: string) => ["projects", projectId, "knowledge"] as const,
     suggestions: (projectId: string) => ["projects", projectId, "suggestions"] as const,
+    agentSessions: (projectId: string) => ["projects", projectId, "agent-sessions"] as const,
+    agentApprovals: (projectId: string) => ["projects", projectId, "agent-approvals"] as const,
     artifacts: (projectId: string, deploymentId?: string) =>
       ["projects", projectId, "artifacts", deploymentId ?? "all"] as const,
   },
@@ -38,6 +40,9 @@ export const queryKeys = {
       ["environments", environmentId, "deploy-tokens"] as const,
     metrics: (environmentId: string) => ["environments", environmentId, "metrics"] as const,
     events: (environmentId: string) => ["environments", environmentId, "events"] as const,
+  },
+  agent: {
+    session: (sessionId: string) => ["agent", "sessions", sessionId] as const,
   },
   deployments: {
     detail: (deploymentId: string) => ["deployments", deploymentId] as const,
