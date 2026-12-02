@@ -284,6 +284,35 @@ Postgres advisory lock so concurrent instances do not race.
 | `artifacts` | Metadata of objects in the artifact bucket (Phase 10): `kind` is `BUILD_ARTIFACT`, `GENERATED_FILE`, or `ARCHIVED_LOG`; `storage_key` locates the object; `sha256` and `size_bytes` describe the content. Rows cascade with the project (objects are deleted by the backend); `environment_id` and `deployment_id` become null when those are deleted. |
 | `deployment_configs.target`, `deployments.target` (V10) | Deployment target (`DOCKER` or `KUBERNETES`) chosen for the environment and used by each deployment. For Kubernetes deployments `container_id` holds `k8s:<namespace>/<name>` and `host_port` the NodePort. |
 
+### CloudFlow 2.0 (V13–V16)
+
+```mermaid
+erDiagram
+    projects ||--o{ preview_environments : "one per open PR"
+    environments ||--o{ canary_rollouts : "one active at a time"
+    canary_rollouts ||--o{ canary_rollout_stages : "10 / 50 / 100 %"
+    deployments ||--o| canary_rollouts : "stable and canary"
+    environments ||--o| autoscaling_policies : "HPA policy"
+    autoscaling_policies ||--o{ scaling_events : history
+    cloud_pricing_rates ||--o{ resource_cost_records : "priced with"
+    environments ||--o{ resource_cost_records : estimated
+    preview_environments ||--o{ resource_cost_records : estimated
+    projects ||--o{ cost_optimization_recommendations : advice
+```
+
+| Table | Purpose | Key constraints |
+| --- | --- | --- |
+| `github_webhook_deliveries` | `X-GitHub-Delivery` ids already handled (pruned after 30 days). | PK `delivery_id` |
+| `preview_environments` | One preview per pull request: requested and deployed commit, status, workload, URLs, expiry, cleanup state. | unique `(project_id, pull_request_number)`; status/cleanup/target checks |
+| `deployments` (V14) | `trigger_type` and `status` gain `CANARY`; `extra_variables` jsonb (canary-only settings). | one in-progress (incl. `CANARY`) deployment per environment |
+| `canary_rollouts` | Stable and canary deployment, stage weights, policy (jsonb), current weight, status, decision. | partial unique index: one active rollout per environment |
+| `canary_rollout_stages` | Per stage: weights, observation window, measured evidence (jsonb), decision and reason. | unique `(rollout_id, stage_number)` |
+| `autoscaling_policies` | min/max replicas, CPU/memory target, sync status, last observed HPA state. | unique `environment_id`; `1 ≤ min ≤ max ≤ 20`; target 10–95 |
+| `scaling_events` | Replica changes observed from the HPA and policy changes. | `bigint` identity |
+| `cloud_pricing_rates` | Versioned price catalog (provider, region, resource, unit, rate, effective dates, source). | seeded AWS us-east-1 |
+| `resource_cost_records` | One priced resource line per calculation with quantity, hours, cost, rate id and assumptions. | environment or preview |
+| `cost_optimization_recommendations` | Type, evidence (jsonb), savings range, status, AI/rules explanation, reviewer and note. | type and status checks |
+
 ## Migration status
 
 | Migration | Phase | Contents |
@@ -300,4 +329,9 @@ Postgres advisory lock so concurrent instances do not race.
 | `V9__image_scanning.sql` | 9 | Scan columns on `deployments`; `SCAN` log phase |
 | `V10__deployment_targets.sql` | 10 | `target` on `deployment_configs` and `deployments` |
 | `V11__artifacts.sql` | 10 | `artifacts` |
+| `V12__ai_agent.sql` | 2.0 | `agent_sessions`, `agent_messages`, `agent_actions`, `agent_action_approvals` (see agent.md) |
+| `V13__preview_environments.sql` | 2.0 | `preview_environments`, `github_webhook_deliveries` |
+| `V14__canary_rollouts.sql` | 2.0 | `CANARY` trigger/status and `extra_variables` on `deployments`; `canary_rollouts`, `canary_rollout_stages` |
+| `V15__autoscaling.sql` | 2.0 | `autoscaling_policies`, `scaling_events` |
+| `V16__cost_optimization.sql` | 2.0 | `cloud_pricing_rates` (seeded), `resource_cost_records`, `cost_optimization_recommendations` |
 | ai-service `0001_ai_schema.sql` | 8 | `vector` extension; schema `ai`: `documents`, `chunks` (HNSW cosine index), `schema_migrations` |

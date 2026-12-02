@@ -8,6 +8,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useEnvironment } from "@/hooks/use-environments";
 import { useProject } from "@/hooks/use-projects";
 import type { Environment, Project } from "@/lib/api/types";
+import { AutoscalingPanel } from "@/components/autoscaling/autoscaling-panel";
+import { CanaryPanel } from "@/components/canary/canary-panel";
 import { DeployButton } from "@/components/deployments/deploy-button";
 import { EnvironmentDeployments } from "@/components/deployments/environment-deployments";
 import { LiveLogsPanel } from "@/components/monitoring/live-logs-panel";
@@ -93,6 +95,8 @@ function EnvironmentDetail({
       <Tabs defaultValue="deployments">
         <TabsList>
           <TabsTrigger value="deployments">Deployments</TabsTrigger>
+          <TabsTrigger value="canary">Canary</TabsTrigger>
+          <TabsTrigger value="autoscaling">Autoscaling</TabsTrigger>
           <TabsTrigger value="monitoring">Monitoring</TabsTrigger>
           <TabsTrigger value="logs">Live logs</TabsTrigger>
           <TabsTrigger value="variables">Variables</TabsTrigger>
@@ -101,6 +105,12 @@ function EnvironmentDetail({
         </TabsList>
         <TabsContent value="deployments" className="pt-4">
           <EnvironmentDeployments environmentId={environment.id} canTrigger={canDeploy} />
+        </TabsContent>
+        <TabsContent value="canary" className="pt-4">
+          <CanaryPanel environment={environment} canDeploy={canDeploy} />
+        </TabsContent>
+        <TabsContent value="autoscaling" className="pt-4">
+          <AutoscalingPanel environmentId={environment.id} canDeploy={canDeploy} />
         </TabsContent>
         <TabsContent value="monitoring" className="pt-4">
           <MonitoringPanel environmentId={environment.id} />
