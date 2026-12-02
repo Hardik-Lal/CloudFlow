@@ -15,6 +15,7 @@ class AgentTool(StrEnum):
     DEPLOY_PROJECT = "deploy_project"
     RESTART_SERVICE = "restart_service"
     ROLLBACK_DEPLOYMENT = "rollback_deployment"
+    SCALE_SERVICE = "scale_service"
 
 
 class EnvironmentName(StrEnum):
@@ -50,6 +51,8 @@ class ToolArguments(BaseModel):
     commit_sha: str | None = Field(
         default=None, pattern=r"^[0-9a-f]{7,40}$", serialization_alias="commitSha"
     )
+    min_replicas: int | None = Field(default=None, ge=1, le=10, serialization_alias="minReplicas")
+    max_replicas: int | None = Field(default=None, ge=1, le=10, serialization_alias="maxReplicas")
 
 
 class AgentPlan(BaseModel):
