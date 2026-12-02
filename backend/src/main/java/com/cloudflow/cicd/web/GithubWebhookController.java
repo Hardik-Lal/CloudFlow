@@ -21,9 +21,10 @@ public class GithubWebhookController {
   public ResponseEntity<Void> receive(
       @RequestHeader(name = "X-GitHub-Event", required = false) String event,
       @RequestHeader(name = "X-Hub-Signature-256", required = false) String signature,
+      @RequestHeader(name = "X-GitHub-Delivery", required = false) String deliveryId,
       @RequestBody byte[] payload) {
     // The raw body is needed as-is to verify the signature.
-    boolean tracked = webhookService.handle(event, payload, signature);
+    boolean tracked = webhookService.handle(event, payload, signature, deliveryId);
     return tracked ? ResponseEntity.noContent().build() : ResponseEntity.accepted().build();
   }
 }
