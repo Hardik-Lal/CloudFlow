@@ -51,6 +51,12 @@ public class DeploymentQueryService {
         .orElseThrow(() -> new ResourceNotFoundException("Deployment", deploymentId));
   }
 
+  /** A deployment by id, for modules that coordinate deployments (canary rollouts). */
+  @Transactional(readOnly = true)
+  public Optional<Deployment> find(UUID deploymentId) {
+    return repository.findById(deploymentId);
+  }
+
   /** The most recent successful deployment of the environment created before {@code before}. */
   @Transactional(readOnly = true)
   public Optional<Deployment> previousSuccessful(UUID environmentId, Instant before) {

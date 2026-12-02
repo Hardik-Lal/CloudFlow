@@ -67,6 +67,14 @@ public class GithubService {
         .toList();
   }
 
+  /** An open pull request by number, with its head commit. */
+  public java.util.Optional<com.cloudflow.github.client.GithubModels.PullRequest>
+      findOpenPullRequest(UUID userId, String owner, String repo, long number) {
+    return githubClient.listPullRequests(token(userId), owner, repo, "open").stream()
+        .filter(pullRequest -> pullRequest.number() == number)
+        .findFirst();
+  }
+
   public Commit resolveCommit(UUID userId, String owner, String repo, String ref) {
     return githubClient.getCommit(token(userId), owner, repo, ref);
   }

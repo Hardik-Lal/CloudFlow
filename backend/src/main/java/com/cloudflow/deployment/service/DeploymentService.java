@@ -89,6 +89,52 @@ public class DeploymentService {
     return queue(environment, actingUserId, TriggerType.PIPELINE, commitSha, githubRunId);
   }
 
+  /**
+   * Queues a canary of the environment: built and started like a normal deployment, but it waits
+   * next to the serving deployment instead of replacing it. Internal: the canary module has
+   * authorized the user and checked that a stable deployment is serving.
+   */
+  @Transactional
+  public Deployment queueCanary(
+      EnvironmentRef environment,
+      UUID userId,
+      String commitSha,
+      Map<String, String> extraVariables) {
+    ValidationResult validation = configService.validateForDeployment(environment.id());
+    if (!validation.valid()) {
+      throw new UnprocessableException(
+          "The environment's deployment configuration is invalid",
+          validation.errors().stream()
+              .map(issue -> new FieldIssue(issue.field(), issue.message()))
+              .toList());
+    }
+    ensureNothingInProgress(environment.id());
+    Deployment canary =
+        deploymentRepository.save(
+            Deployment.canary(
+                environment.projectId(),
+                environment.id(),
+                userId,
+                environment.branch(),
+                commitSha,
+                extraVariables));
+    Map<String, String> details = new LinkedHashMap<>();
+    details.put("environment", environment.type().name());
+    details.put("trigger", TriggerType.CANARY.name());
+    details.put("commitSha", commitSha == null ? "branch head" : commitSha);
+    details.put("extraVariables", String.join(",", extraVariables.keySet()));
+    audit.record(
+        environment.organizationId(),
+        userId,
+        AuditAction.DEPLOYMENT_TRIGGERED,
+        "deployment",
+        canary.getId(),
+        details);
+    events.publishEvent(new DeploymentQueuedEvent(canary.getId()));
+    stateService.publish(canary);
+    return canary;
+  }
+
   /** Redeploys the image of an earlier successful deployment. */
   @Transactional
   public DeploymentResponse rollback(UUID deploymentId, UUID userId) {

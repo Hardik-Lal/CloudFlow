@@ -51,4 +51,21 @@ public class ProjectLookupService {
         repository.getDefaultBranch(),
         repository.getBranches().stream().map(Branch::getName).collect(Collectors.toSet()));
   }
+
+  /** The user who connected the project; webhook-started work uses their GitHub access. */
+  @Transactional(readOnly = true)
+  public UUID creatorId(UUID projectId) {
+    return projectRepository
+        .findById(projectId)
+        .map(Project::getCreatedBy)
+        .orElseThrow(() -> new ResourceNotFoundException("Project", projectId));
+  }
+
+  /** Ids of the organization's projects. */
+  @Transactional(readOnly = true)
+  public List<UUID> idsInOrganization(UUID organizationId) {
+    return projectRepository.findAllByOrganizationIdOrderByNameAsc(organizationId).stream()
+        .map(Project::getId)
+        .toList();
+  }
 }

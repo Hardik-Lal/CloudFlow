@@ -287,6 +287,22 @@ class AgentIntegrationTest {
     assertThat(deploymentsOf(devEnvId)).isZero();
   }
 
+  @Test
+  void scalingIsExplainedWhenTheEnvironmentCannotAutoscale() {
+    when(ai.planAgent(any()))
+        .thenReturn(
+            new AgentPlan(
+                "I can set autoscaling.",
+                "scale_service",
+                new AgentPlanArguments("DEVELOPMENT", null, 2, 4),
+                "RULES"));
+    MvcTestResult turn = send(owner, session(owner), "scale dev between 2 and 4", null);
+
+    assertThat(turn).hasStatusOk();
+    assertThat(read(turn, "$.agentMessage.content")).contains("Kubernetes deployment target");
+    assertThat(turn).bodyJson().extractingPath("$.action").isNull();
+  }
+
   // ---------------------------------------------------------------- helpers
 
   private void plan(String tool, String environment, String commitSha) {
@@ -295,7 +311,7 @@ class AgentIntegrationTest {
             new AgentPlan(
                 "Proposed by the planner.",
                 tool,
-                new AgentPlanArguments(environment, commitSha),
+                new AgentPlanArguments(environment, commitSha, null, null),
                 "RULES"));
   }
 

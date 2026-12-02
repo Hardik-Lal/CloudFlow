@@ -350,6 +350,30 @@ public class DockerContainerRuntime implements WorkloadRuntime {
     }
   }
 
+  /** Removes a named volume; missing or still-used volumes are left alone. */
+  public void removeVolume(String volumeName) {
+    try {
+      docker.removeVolumeCmd(volumeName).exec();
+    } catch (NotFoundException e) {
+      // Already removed.
+    } catch (DockerException e) {
+      log.warn("Could not remove volume {}: {}", volumeName, e.getMessage());
+    }
+  }
+
+  /** Containers (running or not) with the label, by id → label value. */
+  public Map<String, String> containersWithLabel(String labelKey) {
+    Map<String, String> containers = new java.util.LinkedHashMap<>();
+    docker
+        .listContainersCmd()
+        .withShowAll(true)
+        .withLabelFilter(List.of(labelKey))
+        .exec()
+        .forEach(
+            container -> containers.put(container.getId(), container.getLabels().get(labelKey)));
+    return containers;
+  }
+
   private void ensureNetwork(String network) {
     boolean exists =
         docker.listNetworksCmd().withNameFilter(network).exec().stream()

@@ -162,8 +162,8 @@ function Conversation({
           AI DevOps Agent
         </CardTitle>
         <CardDescription>
-          Ask about status, metrics and logs, or ask it to deploy, restart or roll back. Lookups run
-          at once; changes wait for your approval.
+          Ask about status, metrics and logs, or ask it to deploy, restart, roll back or scale.
+          Lookups run at once; changes wait for your approval.
         </CardDescription>
         <div className="flex flex-wrap items-center gap-2 pt-2">
           {Object.keys(sessionItems).length > 0 && sessionId && (
@@ -350,9 +350,9 @@ function SafetyCard() {
       </CardHeader>
       <CardContent>
         <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
-          <li>It can only choose from seven fixed tools; it never runs shell commands.</li>
+          <li>It can only choose from eight fixed tools; it never runs shell commands.</li>
           <li>CloudFlow checks your role before every lookup and again before every change.</li>
-          <li>Deploy, restart and roll back always wait for approval, which expires.</li>
+          <li>Deploy, restart, roll back and scale always wait for approval, which expires.</li>
           <li>Secrets are masked in messages, logs and anything sent to the AI service.</li>
           <li>Every proposal, approval and result is in the organization audit log.</li>
         </ul>

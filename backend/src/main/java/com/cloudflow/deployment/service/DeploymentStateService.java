@@ -111,6 +111,21 @@ public class DeploymentStateService {
     return previous.map(Deployment::getContainerId);
   }
 
+  /**
+   * Makes a healthy canary the serving deployment (the last step of a successful rollout).
+   *
+   * @return the container id of the stable deployment it replaced, so it can be removed
+   * @throws IllegalStateException if the deployment is not a running canary
+   */
+  @Transactional
+  public Optional<String> promoteCanary(UUID deploymentId) {
+    Deployment deployment = load(deploymentId);
+    if (!deployment.isCanary() || deployment.getStatus() != DeploymentStatus.CANARY) {
+      throw new IllegalStateException("Deployment " + deploymentId + " is not a running canary");
+    }
+    return activate(deploymentId);
+  }
+
   @Transactional
   public void fail(UUID deploymentId, String reason) {
     Deployment deployment = load(deploymentId);

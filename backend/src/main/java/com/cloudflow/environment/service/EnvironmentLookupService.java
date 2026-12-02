@@ -4,6 +4,7 @@ import com.cloudflow.common.exception.ResourceNotFoundException;
 import com.cloudflow.environment.domain.Environment;
 import com.cloudflow.environment.dto.EnvironmentSnapshot;
 import com.cloudflow.environment.repository.EnvironmentRepository;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,5 +33,18 @@ public class EnvironmentLookupService {
         environment.getProjectId(),
         environment.getType(),
         environment.getBranch());
+  }
+
+  @Transactional(readOnly = true)
+  public List<EnvironmentSnapshot> forProject(UUID projectId) {
+    return environmentRepository.findAllByProjectId(projectId).stream()
+        .map(
+            environment ->
+                new EnvironmentSnapshot(
+                    environment.getId(),
+                    environment.getProjectId(),
+                    environment.getType(),
+                    environment.getBranch()))
+        .toList();
   }
 }

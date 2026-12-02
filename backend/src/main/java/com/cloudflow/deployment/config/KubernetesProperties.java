@@ -21,6 +21,10 @@ import org.springframework.validation.annotation.Validated;
  * @param storageClass storage class of application data volumes; empty uses the cluster default
  * @param volumeSize size of each environment's data volume
  * @param startTimeout how long a new pod may take to be scheduled and start its container
+ * @param defaultCpuRequest CPU request of workloads without a CPU limit; autoscaling percentages
+ *     are relative to the request, so every workload gets one
+ * @param clusterCidrs pod and service networks of the cluster; preview namespaces may not reach
+ *     them (other applications), only DNS and the internet
  */
 @Validated
 @ConfigurationProperties("cloudflow.kubernetes")
@@ -33,4 +37,6 @@ public record KubernetesProperties(
     @DefaultValue("localhost") @NotBlank String publicHost,
     @DefaultValue("") String storageClass,
     @DefaultValue("1Gi") @NotBlank String volumeSize,
-    @DefaultValue("5m") @NotNull Duration startTimeout) {}
+    @DefaultValue("5m") @NotNull Duration startTimeout,
+    @DefaultValue("100m") @NotBlank String defaultCpuRequest,
+    @DefaultValue("10.42.0.0/16,10.43.0.0/16") @NotBlank String clusterCidrs) {}

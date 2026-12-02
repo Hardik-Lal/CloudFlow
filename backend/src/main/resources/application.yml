@@ -56,6 +56,29 @@ cloudflow:
   cicd:
     public-api-url: ${CLOUDFLOW_PUBLIC_API_URL:http://localhost:8080}
     webhook-secret: ${CLOUDFLOW_GITHUB_WEBHOOK_SECRET:}
+  # CloudFlow 2.0
+  prometheus:
+    url: ${CLOUDFLOW_PROMETHEUS_URL:}
+  edge:
+    enabled: ${CLOUDFLOW_EDGE_ENABLED:false}
+    token: ${CLOUDFLOW_EDGE_TOKEN:}
+    domain: ${CLOUDFLOW_EDGE_DOMAIN:localhost}
+    public-port: ${CLOUDFLOW_EDGE_PUBLIC_PORT:8088}
+    internal-url: ${CLOUDFLOW_EDGE_INTERNAL_URL:http://edge:8088}
+    api-url: ${CLOUDFLOW_EDGE_API_URL:http://edge:8080}
+  preview:
+    enabled: ${CLOUDFLOW_PREVIEW_ENABLED:true}
+    ttl: ${CLOUDFLOW_PREVIEW_TTL:48h}
+    max-active-per-project: ${CLOUDFLOW_PREVIEW_MAX_ACTIVE:5}
+    network: ${CLOUDFLOW_PREVIEW_NETWORK:cloudflow-previews}
+  canary:
+    evaluation-interval: ${CLOUDFLOW_CANARY_INTERVAL:5s}
+  autoscaling:
+    sync-interval: ${CLOUDFLOW_AUTOSCALING_SYNC_INTERVAL:15s}
+  cost:
+    provider: ${CLOUDFLOW_COST_PROVIDER:AWS}
+    region: ${CLOUDFLOW_COST_REGION:us-east-1}
+    recalculate-interval: ${CLOUDFLOW_COST_INTERVAL:1h}
 
 server:
   port: ${SERVER_PORT:8080}

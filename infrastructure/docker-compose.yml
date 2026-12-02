@@ -132,10 +132,49 @@ services:
       CLOUDFLOW_KUBERNETES_MASTERURL: https://k3s:6443
       CLOUDFLOW_KUBERNETES_NODEHOST: k3s
       CLOUDFLOW_KUBERNETES_PUBLICHOST: ${CLOUDFLOW_PUBLIC_HOST:-localhost}
+      # CloudFlow 2.0: metrics for canary analysis and costs, and the traffic router.
+      CLOUDFLOW_PROMETHEUS_URL: http://prometheus:9090
+      CLOUDFLOW_EDGE_ENABLED: ${CLOUDFLOW_EDGE_ENABLED:-true}
+      CLOUDFLOW_EDGE_TOKEN: ${CLOUDFLOW_EDGE_TOKEN:?CLOUDFLOW_EDGE_TOKEN must be set}
+      CLOUDFLOW_EDGE_PUBLIC_PORT: ${EDGE_PORT:-8088}
+      CLOUDFLOW_PREVIEW_TTL: ${CLOUDFLOW_PREVIEW_TTL:-48h}
     ports:
       - "${BACKEND_PORT:-8080}:8080"
-    # The backend joins the application network to health-check deployed containers by name.
-    networks: [platform, apps]
+    # The backend joins the application networks to health-check deployed containers by name.
+    networks: [platform, apps, previews]
+
+  # Traffic router (Traefik) in front of every environment and preview. It polls the backend for
+  # its routes (weighted stable/canary services, preview host names) and exports per-version
+  # request metrics that canary analysis reads from Prometheus.
+  edge:
+    <<: *hardening
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+          cpus: "0.5"
+    image: traefik:v3.6.25
+    restart: unless-stopped
+    depends_on:
+      - backend
+    command:
+      - --entrypoints.web.address=:8088
+      - --entrypoints.metrics.address=:8082
+      - --providers.http.endpoint=http://backend:8080/api/v1/internal/edge/config?token=${CLOUDFLOW_EDGE_TOKEN}
+      - --providers.http.pollInterval=2s
+      - --providers.http.pollTimeout=2s
+      - --metrics.prometheus=true
+      - --metrics.prometheus.entryPoint=metrics
+      - --metrics.prometheus.addServicesLabels=true
+      - --metrics.prometheus.addRoutersLabels=true
+      - --metrics.prometheus.buckets=0.025,0.05,0.1,0.25,0.5,1,2.5,5
+      # Read-only API (applied weights) for the backend; on the internal network only.
+      - --api.insecure=true
+      - --ping=true
+      - --log.level=WARN
+    ports:
+      - "127.0.0.1:${EDGE_PORT:-8088}:8088"
+    networks: [platform, apps, previews]
 
   ai-service:
     <<: *hardening
@@ -275,3 +314,6 @@ networks:
   # The local Kubernetes cluster pulls images from the registry over this network.
   cluster:
     name: cloudflow-cluster
+  # Pull-request previews, separate from the environments' network.
+  previews:
+    name: cloudflow-previews

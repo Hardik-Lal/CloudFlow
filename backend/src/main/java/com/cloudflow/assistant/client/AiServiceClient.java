@@ -4,6 +4,8 @@ import com.cloudflow.assistant.client.AiModels.AgentPlan;
 import com.cloudflow.assistant.client.AiModels.AgentPlanRequest;
 import com.cloudflow.assistant.client.AiModels.AnalysisRequest;
 import com.cloudflow.assistant.client.AiModels.Answer;
+import com.cloudflow.assistant.client.AiModels.CostExplainRequest;
+import com.cloudflow.assistant.client.AiModels.CostExplanation;
 import com.cloudflow.assistant.client.AiModels.GeneratedArtifact;
 import com.cloudflow.assistant.client.AiModels.GenerationRequest;
 import com.cloudflow.assistant.client.AiModels.IndexRequest;
@@ -110,6 +112,17 @@ public class AiServiceClient {
     return call(
         () ->
             restClient.post().uri("/v1/agent/plan").body(request).retrieve().body(AgentPlan.class));
+  }
+
+  public CostExplanation explainCost(CostExplainRequest request) {
+    return call(
+        () ->
+            restClient
+                .post()
+                .uri("/v1/costs/explain")
+                .body(request)
+                .retrieve()
+                .body(CostExplanation.class));
   }
 
   private <T> T call(Supplier<T> request) {

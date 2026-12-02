@@ -5,6 +5,9 @@ import com.cloudflow.agent.domain.AgentTool;
 import com.cloudflow.assistant.client.AiModels.Answer;
 import com.cloudflow.assistant.client.AiServiceClient;
 import com.cloudflow.assistant.service.AssistantService;
+import com.cloudflow.autoscaling.dto.AutoscalingResponse;
+import com.cloudflow.autoscaling.dto.UpdateAutoscalingRequest;
+import com.cloudflow.autoscaling.service.AutoscalingService;
 import com.cloudflow.common.exception.ExternalServiceException;
 import com.cloudflow.deployment.domain.DeploymentStatus;
 import com.cloudflow.deployment.dto.ActiveDeployment;
@@ -47,6 +50,11 @@ public class AgentToolExecutor {
   /** Argument keys stored on an action. */
   static final String ARG_COMMIT = "commitSha";
 
+  static final String ARG_MIN_REPLICAS = "minReplicas";
+  static final String ARG_MAX_REPLICAS = "maxReplicas";
+  static final String ARG_CPU_TARGET = "cpuTargetPercent";
+  static final int MAX_AGENT_REPLICAS = 10;
+
   static final String ARG_TARGET_DEPLOYMENT = "targetDeploymentId";
   static final String ARG_FROM_DEPLOYMENT = "fromDeploymentId";
 
@@ -58,6 +66,8 @@ public class AgentToolExecutor {
   private final AssistantService assistant;
   private final AiServiceClient ai;
 
+  private final AutoscalingService autoscaling;
+
   public AgentToolExecutor(
       EnvironmentService environments,
       DeploymentService deployments,
@@ -65,7 +75,9 @@ public class AgentToolExecutor {
       MonitoringService monitoring,
       EnvironmentSecretMasker secretMasker,
       AssistantService assistant,
-      AiServiceClient ai) {
+      AiServiceClient ai,
+      AutoscalingService autoscaling) {
+    this.autoscaling = autoscaling;
     this.environments = environments;
     this.deployments = deployments;
     this.deploymentQueries = deploymentQueries;
@@ -82,7 +94,12 @@ public class AgentToolExecutor {
    * @throws ToolFailure if the action is impossible now (nothing running, nothing to roll back to)
    */
   public Map<String, String> prepare(
-      AgentTool tool, EnvironmentResponse environment, String commitSha, UUID userId) {
+      AgentTool tool,
+      EnvironmentResponse environment,
+      String commitSha,
+      Integer minReplicas,
+      Integer maxReplicas,
+      UUID userId) {
     Map<String, String> arguments = new LinkedHashMap<>();
     switch (tool) {
       case DEPLOY_PROJECT -> {
@@ -115,6 +132,30 @@ public class AgentToolExecutor {
           arguments.put(ARG_COMMIT, previous.getCommitSha());
         }
       }
+      case SCALE_SERVICE -> {
+        autoscaling
+            .unavailableReason(environment.id())
+            .ifPresent(
+                reason -> {
+                  throw new ToolFailure(reason + ".");
+                });
+        if (minReplicas == null && maxReplicas == null) {
+          throw new ToolFailure(
+              "Say how many replicas, for example \"scale staging between 2 and 4 replicas\".");
+        }
+        int min = minReplicas != null ? minReplicas : maxReplicas;
+        int max = maxReplicas != null ? maxReplicas : min;
+        if (min < 1 || max > MAX_AGENT_REPLICAS || min > max) {
+          throw new ToolFailure(
+              "Replicas must be between 1 and "
+                  + MAX_AGENT_REPLICAS
+                  + ", with the minimum not above the maximum.");
+        }
+        Integer currentTarget = autoscaling.get(environment.id(), userId).cpuTargetPercent();
+        arguments.put(ARG_MIN_REPLICAS, String.valueOf(min));
+        arguments.put(ARG_MAX_REPLICAS, String.valueOf(max));
+        arguments.put(ARG_CPU_TARGET, String.valueOf(currentTarget != null ? currentTarget : 70));
+      }
       default -> {
         // Read tools take no extra arguments.
       }
@@ -133,6 +174,7 @@ public class AgentToolExecutor {
       case DEPLOY_PROJECT -> deploy(action, userId);
       case RESTART_SERVICE -> restart(action, userId);
       case ROLLBACK_DEPLOYMENT -> rollback(action, userId);
+      case SCALE_SERVICE -> scale(action, userId);
     };
   }
 
@@ -306,6 +348,32 @@ public class AgentToolExecutor {
             + shortId(deployment.id())
             + " queued.",
         deployment);
+  }
+
+  private ToolResult scale(AgentAction action, UUID userId) {
+    int min = Integer.parseInt(action.getArguments().get(ARG_MIN_REPLICAS));
+    int max = Integer.parseInt(action.getArguments().get(ARG_MAX_REPLICAS));
+    int cpu = Integer.parseInt(action.getArguments().get(ARG_CPU_TARGET));
+    AutoscalingResponse result =
+        autoscaling.update(
+            action.getEnvironmentId(), userId, new UpdateAutoscalingRequest(min, max, cpu, null));
+    Map<String, Object> data = new LinkedHashMap<>();
+    data.put("minReplicas", min);
+    data.put("maxReplicas", max);
+    data.put("cpuTargetPercent", cpu);
+    data.put("syncStatus", String.valueOf(result.syncStatus()));
+    putIfPresent(data, "note", result.lastError());
+    return ToolResult.of(
+        "Autoscaling of "
+            + where(action)
+            + " set to "
+            + (min == max ? min + " replica(s)" : min + "–" + max + " replicas")
+            + " at "
+            + cpu
+            + "% CPU ("
+            + result.syncStatus()
+            + ").",
+        data);
   }
 
   private static ToolResult queued(String summary, DeploymentResponse deployment) {

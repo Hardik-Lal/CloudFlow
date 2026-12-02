@@ -125,6 +125,22 @@ public class VariableService {
     return resolved;
   }
 
+  /**
+   * Only the non-secret variables. Preview environments run untrusted pull-request code, so they
+   * receive these and never a secret value.
+   */
+  @Transactional(readOnly = true)
+  public Map<String, String> resolveNonSecret(UUID environmentId) {
+    Map<String, String> resolved = new LinkedHashMap<>();
+    for (EnvironmentVariable variable :
+        variableRepository.findAllByEnvironmentIdOrderByKeyAsc(environmentId)) {
+      if (!variable.isSecret()) {
+        resolved.put(variable.getKey(), variable.getStoredValue());
+      }
+    }
+    return resolved;
+  }
+
   /** Keys of the variables that are secrets, so their values can be masked in logs. */
   @Transactional(readOnly = true)
   public List<String> secretKeys(UUID environmentId) {
