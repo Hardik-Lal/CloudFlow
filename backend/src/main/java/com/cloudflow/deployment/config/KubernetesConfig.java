@@ -1,5 +1,6 @@
 package com.cloudflow.deployment.config;
 
+import com.cloudflow.deployment.engine.KubernetesPreviewRuntime;
 import com.cloudflow.deployment.engine.KubernetesWorkloadRuntime;
 import io.fabric8.kubernetes.client.Config;
 import io.fabric8.kubernetes.client.KubernetesClient;
@@ -40,5 +41,13 @@ public class KubernetesConfig {
   KubernetesWorkloadRuntime kubernetesWorkloadRuntime(
       KubernetesClient client, KubernetesProperties properties, JsonMapper jsonMapper) {
     return new KubernetesWorkloadRuntime(client, properties, jsonMapper);
+  }
+
+  @Bean
+  KubernetesPreviewRuntime kubernetesPreviewRuntime(
+      KubernetesClient client,
+      KubernetesWorkloadRuntime workloads,
+      KubernetesProperties properties) {
+    return new KubernetesPreviewRuntime(client, workloads, properties);
   }
 }

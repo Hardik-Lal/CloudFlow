@@ -5,6 +5,7 @@ export const STATUS_LABELS: Record<DeploymentStatus, string> = {
   BUILDING: "Building",
   DEPLOYING: "Deploying",
   HEALTH_CHECK: "Health check",
+  CANARY: "Canary",
   SUCCEEDED: "Succeeded",
   FAILED: "Failed",
   CANCELLED: "Cancelled",

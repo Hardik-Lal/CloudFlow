@@ -3,6 +3,7 @@ package com.cloudflow.deployment.engine;
 import java.io.Closeable;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
 
@@ -46,6 +47,17 @@ public interface ContainerRuntime {
 
   /** Stops and removes the container; missing containers are ignored. */
   void remove(String containerId);
+
+  /** Removes a named Docker volume (preview data); missing volumes are ignored. */
+  default void removeVolume(String volumeName) {}
+
+  /**
+   * Docker containers carrying the label {@code labelKey}, by container id → label value. Used to
+   * find orphaned preview containers.
+   */
+  default Map<String, String> containersWithLabel(String labelKey) {
+    return Map.of();
+  }
 
   /** A failure reported by the runtime, with a message suitable for deployment logs. */
   class RuntimeFailure extends RuntimeException {

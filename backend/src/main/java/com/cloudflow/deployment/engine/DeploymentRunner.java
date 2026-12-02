@@ -161,6 +161,17 @@ public class DeploymentRunner {
       transition(deploymentId, DeploymentStatus.DEPLOYING, DeploymentStatus.HEALTH_CHECK);
       awaitHealthy(container, settings, logs);
 
+      if (deployment.isCanary()) {
+        // The stable deployment keeps serving; the canary rollout shifts traffic step by step and
+        // promotes (or removes) this container.
+        transition(deploymentId, DeploymentStatus.HEALTH_CHECK, DeploymentStatus.CANARY);
+        logs.info(
+            LogPhase.DEPLOY,
+            "Canary is healthy and runs next to the stable version; the rollout now shifts"
+                + " traffic in stages");
+        return;
+      }
+
       Optional<String> previousContainer = state.activate(deploymentId);
       logs.info(LogPhase.DEPLOY, "Deployment is live");
       previousContainer.ifPresent(id -> retirePreviousContainer(id, deploymentId));
@@ -371,6 +382,8 @@ public class DeploymentRunner {
     containerEnvironment.put("PORT", String.valueOf(settings.containerPort()));
     // User variables may override PORT; CLOUDFLOW_* keys are reserved and always set here.
     containerEnvironment.putAll(userVariables);
+    // Deployment-only overrides (canary fault switches); validated as non-reserved keys.
+    containerEnvironment.putAll(deployment.getExtraVariables());
     containerEnvironment.put("CLOUDFLOW_ENVIRONMENT", environmentName);
     containerEnvironment.put("CLOUDFLOW_DEPLOYMENT_ID", deployment.getId().toString());
     containerEnvironment.put("CLOUDFLOW_DATA_DIR", DockerfileGenerator.DATA_DIRECTORY);

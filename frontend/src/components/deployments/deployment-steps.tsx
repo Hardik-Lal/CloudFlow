@@ -9,6 +9,7 @@ const STEP_OF_STATUS: Partial<Record<Deployment["status"], number>> = {
   BUILDING: 1,
   DEPLOYING: 2,
   HEALTH_CHECK: 3,
+  CANARY: 3,
   SUCCEEDED: 4,
   ROLLED_BACK: 4,
 };

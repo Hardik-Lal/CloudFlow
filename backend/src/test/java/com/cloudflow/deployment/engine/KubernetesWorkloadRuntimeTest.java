@@ -59,7 +59,9 @@ class KubernetesWorkloadRuntimeTest {
                 "localhost",
                 "",
                 "64Mi",
-                Duration.ofMinutes(3)),
+                Duration.ofMinutes(3),
+                "100m",
+                "10.42.0.0/16,10.43.0.0/16"),
             JsonMapper.builder().build());
   }
 
