@@ -47,6 +47,16 @@ sequenceDiagram
    `https://….trycloudflare.com/api/v1/webhooks/github`, content type `application/json`, the same
    secret, events **Pull requests** (plus Workflow runs/jobs for CI/CD).
 
+Quick-tunnel addresses change every time `cloudflared` starts. After step 2, one command does
+steps 1 and 3 and keeps the tunnel open until Ctrl+C:
+
+```bash
+infrastructure/scripts/webhook-tunnel.sh owner/repo
+```
+
+It creates the webhook, or updates the one already pointing at `/api/v1/webhooks/github`, and
+sends a ping (expect `202` under Settings → Webhooks → Recent Deliveries).
+
 Without a webhook, previews can be created from the **Previews** tab with a PR number.
 
 ## Data model (`V13__preview_environments.sql`)
