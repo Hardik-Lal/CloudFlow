@@ -50,4 +50,14 @@ public final class AiModels {
       UUID projectId, UUID environmentId, Map<String, Object> context, String instructions) {}
 
   public record GeneratedArtifact(String filePath, String content, String explanation) {}
+
+  /** The project's environments as the agent planner sees them: no ids, no secrets. */
+  public record AgentEnvironment(String type, String branch) {}
+
+  public record AgentPlanRequest(String message, List<AgentEnvironment> environments) {}
+
+  public record AgentPlanArguments(String environment, String commitSha) {}
+
+  /** A proposal only; the backend validates the tool and arguments before anything runs. */
+  public record AgentPlan(String reply, String tool, AgentPlanArguments arguments, String mode) {}
 }

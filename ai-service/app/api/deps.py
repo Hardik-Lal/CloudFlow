@@ -6,6 +6,7 @@ from fastapi import Depends, Request
 
 from app.core.config import Settings, get_settings
 from app.rag.store import VectorStore
+from app.services.agent import AgentPlanner
 from app.services.assistant import AssistantService
 from app.services.indexing import IndexingService
 from app.services.llm import LlmClient
@@ -33,3 +34,10 @@ def get_assistant_service(
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> AssistantService:
     return AssistantService(store, llm, settings)
+
+
+def get_agent_planner(
+    llm: Annotated[LlmClient, Depends(get_llm)],
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> AgentPlanner:
+    return AgentPlanner(llm, settings.ai_configured)

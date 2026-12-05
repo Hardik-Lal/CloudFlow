@@ -422,6 +422,30 @@ create placeholder secrets; the result lists the secrets the user must set. When
 unavailable or not configured, AI endpoints answer `502` (`"service": "AI service"`), and every other
 feature keeps working.
 
+## AI DevOps agent — CloudFlow 2.0
+
+The agent turns a sentence into **one** allowlisted tool. Read tools run immediately; deploy,
+restart and roll back are stored as proposals and run only after approval. Full design:
+[agent.md](agent.md).
+
+| Method | Path | Permission | Description |
+| --- | --- | --- | --- |
+| POST | `/api/v1/projects/{projectId}/agent/sessions` | `AI_USE` | Start a conversation → `201`. Sessions are private to their creator. |
+| GET | `/api/v1/projects/{projectId}/agent/sessions` | `AI_USE` | The caller's 20 most recent sessions. |
+| GET | `/api/v1/agent/sessions/{sessionId}` | `AI_USE` (owner only) | Session with `messages` and `actions`; another user gets `404`. |
+| POST | `/api/v1/agent/sessions/{sessionId}/messages` | `AI_USE` (owner only) | `{ "content": "…", "environmentId?": "…", "clientMessageId?": "…" }` → `{ userMessage, agentMessage, action, plannerMode }`. Resending a `clientMessageId` returns the first answer. |
+| GET | `/api/v1/projects/{projectId}/agent/approvals` | `AI_USE` | Actions in the project waiting for approval, with `canApprove` for the caller. |
+| GET | `/api/v1/agent/actions/{actionId}` | `AI_USE` | One action. |
+| POST | `/api/v1/agent/actions/{actionId}/approve` | the approval's `requiredPermission` for the environment | Runs the action → `SUCCEEDED` or `FAILED`. `409` if it was already decided or the approval expired. |
+| POST | `/api/v1/agent/actions/{actionId}/reject` | requester, or the approval's permission | → `REJECTED`. |
+
+Tools: `get_project_status`, `get_resource_metrics`, `get_deployment_logs`,
+`explain_deployment_failure` (need `DEPLOYMENT_READ`); `deploy_project`, `restart_service`,
+`rollback_deployment` (requesting needs `DEPLOYMENT_TRIGGER`; approving needs
+`DEPLOYMENT_TRIGGER`, or `DEPLOYMENT_TRIGGER_PRODUCTION` in Production). Action statuses:
+`AWAITING_APPROVAL`, `APPROVED`, `RUNNING`, `SUCCEEDED`, `FAILED`, `REJECTED`, `EXPIRED`.
+Approvals expire after `cloudflow.agent.approval-ttl` (default 15 minutes).
+
 ## Internal AI-service API (backend → ai-service only)
 
 Authenticated with `X-Internal-Token` (the `CLOUDFLOW_AI_INTERNAL_TOKEN` shared secret). Reachable
@@ -435,6 +459,7 @@ only on the platform network.
 | POST | `/v1/assistant/query` | Retrieval (cosine similarity via pgvector HNSW, filtered by project and environment) + structured answer. |
 | POST | `/v1/analysis/deployment` | Deployment analysis: retrieval driven by the failure reason and the last log lines. |
 | POST | `/v1/generate/{type}` | `{ filePath, content, explanation }` |
+| POST | `/v1/agent/plan` | `{ message, environments: [{ type, branch }] }` → `{ reply, tool, arguments: { environment, commitSha }, mode: "LLM" \| "RULES" }`. Works without a model key (keyword rules). |
 
 `503` means the model provider is not configured or failed.
 
