@@ -21,7 +21,7 @@ jobs:
         run: |
           cp .env.example .env
           # Required secrets are empty in the example; fill them with dummies for validation only.
-          sed -i -E 's/^(GITHUB_CLIENT_ID|GITHUB_CLIENT_SECRET|CLOUDFLOW_JWT_SECRET|CLOUDFLOW_ENCRYPTION_KEY|CLOUDFLOW_AI_INTERNAL_TOKEN)=$/\1=ci-placeholder/' .env
+          sed -i -E 's/^(GITHUB_CLIENT_ID|GITHUB_CLIENT_SECRET|CLOUDFLOW_JWT_SECRET|CLOUDFLOW_ENCRYPTION_KEY|CLOUDFLOW_AI_INTERNAL_TOKEN|CLOUDFLOW_EDGE_TOKEN)=$/\1=ci-placeholder/' .env
           docker compose config --quiet
           docker compose --profile kubernetes --profile grafana config --quiet
 
