@@ -10,12 +10,18 @@ implementation plan. Every number here was measured; how to repeat each test is 
 
 ## 1. Automated test suites
 
+Final run on `main` at `eea7880` (CloudFlow 2.0 merged), one suite after another:
+
 | Suite | Result |
 | --- | --- |
-| Backend (`./gradlew clean build`) | 201 tests pass. One Kubernetes test (`KubernetesWorkloadRuntimeTest`) timed out once while all suites ran in parallel on the laptop; it passes on its own and in CI. |
+| Backend (`./gradlew clean build`) | 201 tests, 0 failed, 0 skipped. |
 | Frontend (format, lint, typecheck, Vitest, build) | 46 tests pass; production build succeeds. |
 | AI service (ruff, pytest) | 46 tests pass. |
-| GitHub Actions on the pull request | All checks pass (backend, frontend, AI service, Docker images, Compose validation). |
+| GitHub Actions on pull requests #2 and #3 | All checks pass (backend, frontend, AI service, Docker images, Compose validation). |
+
+An earlier run with all three suites in parallel had one timeout in `KubernetesWorkloadRuntimeTest`
+(a pod did not start within 180 s while the laptop was saturated); it passes when run alone, in CI
+and in the final run above.
 
 ## 2. Feature demonstrations
 
