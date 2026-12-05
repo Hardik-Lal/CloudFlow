@@ -2,10 +2,13 @@ package com.cloudflow.support;
 
 import com.cloudflow.TestcontainersConfiguration;
 import com.cloudflow.assistant.client.AiServiceClient;
+import com.cloudflow.autoscaling.kubernetes.HpaOperations;
 import com.cloudflow.deployment.engine.ContainerRuntime;
 import com.cloudflow.deployment.engine.HealthChecker;
 import com.cloudflow.deployment.engine.ImageScanner;
+import com.cloudflow.edge.service.EdgeRouterClient;
 import com.cloudflow.github.client.GithubClient;
+import com.cloudflow.monitoring.prometheus.PrometheusClient;
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -32,6 +35,9 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
       ContainerRuntime.class,
       HealthChecker.class,
       ImageScanner.class,
-      AiServiceClient.class
+      AiServiceClient.class,
+      PrometheusClient.class,
+      EdgeRouterClient.class,
+      HpaOperations.class
     })
 public @interface IntegrationTest {}

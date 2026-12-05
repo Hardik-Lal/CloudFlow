@@ -191,6 +191,8 @@ public class AgentService {
         tool.get() == AgentTool.DEPLOY_PROJECT && plan.arguments() != null
             ? validCommit(plan.arguments().commitSha())
             : null;
+    Integer minReplicas = plan.arguments() == null ? null : plan.arguments().minReplicas();
+    Integer maxReplicas = plan.arguments() == null ? null : plan.arguments().maxReplicas();
 
     return tool.get().mutates()
         ? propose(
@@ -199,6 +201,8 @@ public class AgentService {
             tool.get(),
             resolution.environment(),
             commitSha,
+            minReplicas,
+            maxReplicas,
             mode,
             userId,
             project)
@@ -245,6 +249,8 @@ public class AgentService {
       AgentTool tool,
       EnvironmentResponse environment,
       String commitSha,
+      Integer minReplicas,
+      Integer maxReplicas,
       PlannerMode mode,
       UUID userId,
       ProjectRef project) {
@@ -270,7 +276,7 @@ public class AgentService {
 
     Map<String, String> arguments;
     try {
-      arguments = executor.prepare(tool, environment, commitSha, userId);
+      arguments = executor.prepare(tool, environment, commitSha, minReplicas, maxReplicas, userId);
     } catch (ToolFailure e) {
       return reply(session, userMessage, e.getMessage(), null, project.role(), mode.name());
     }
@@ -567,6 +573,17 @@ public class AgentService {
               + " back to the previous successful deployment"
               + (shortCommit != null ? " (commit " + shortCommit + ")" : "")
               + ".";
+      case SCALE_SERVICE -> {
+        String min = arguments.get(AgentToolExecutor.ARG_MIN_REPLICAS);
+        String max = arguments.get(AgentToolExecutor.ARG_MAX_REPLICAS);
+        yield "I'll set autoscaling of "
+            + where
+            + " to "
+            + (min.equals(max) ? min + " replica(s)" : min + "–" + max + " replicas")
+            + " at "
+            + arguments.get(AgentToolExecutor.ARG_CPU_TARGET)
+            + "% CPU.";
+      }
       default -> tool.label() + " in " + where + ".";
     };
   }

@@ -89,15 +89,30 @@ public class KubernetesWorkloadRuntime implements WorkloadRuntime {
   @Override
   public RunningContainer run(ContainerSpec spec) {
     String namespace = properties.namespace();
+    ensureNamespace(namespace);
+    return runIn(namespace, spec, null, true);
+  }
+
+  /**
+   * Starts a workload in an existing namespace.
+   *
+   * @param serviceAccount service account of the pod, or {@code null} for the default
+   * @param persistent whether the data directory is a PersistentVolumeClaim (environments) or an
+   *     emptyDir that disappears with the pod (previews)
+   */
+  RunningContainer runIn(
+      String namespace, ContainerSpec spec, String serviceAccount, boolean persistent) {
     String name = kubernetesName(spec.name());
     try {
-      ensureNamespace(namespace);
-      String claim = ensureVolume(namespace, kubernetesName(spec.volumeName()), spec.labels());
+      String claim =
+          persistent
+              ? ensureVolume(namespace, kubernetesName(spec.volumeName()), spec.labels())
+              : null;
       client
           .apps()
           .deployments()
           .inNamespace(namespace)
-          .resource(deployment(name, claim, spec))
+          .resource(deployment(name, claim, serviceAccount, spec))
           .create();
       Service service =
           client.services().inNamespace(namespace).resource(service(name, spec)).create();
@@ -256,13 +271,17 @@ public class KubernetesWorkloadRuntime implements WorkloadRuntime {
     }
   }
 
-  private Deployment deployment(String name, String claim, ContainerSpec spec) {
+  private Deployment deployment(
+      String name, String claim, String serviceAccount, ContainerSpec spec) {
     Map<String, String> labels = labels(name, spec.labels());
     ResourceRequirementsBuilder resources = new ResourceRequirementsBuilder();
     if (spec.cpuLimit() != null) {
       resources.addToLimits("cpu", new Quantity(spec.cpuLimit().toPlainString()));
       BigDecimal request = spec.cpuLimit().min(new BigDecimal("0.10"));
       resources.addToRequests("cpu", new Quantity(request.toPlainString()));
+    } else {
+      // Autoscaling utilization is a percentage of the request, so there is always one.
+      resources.addToRequests("cpu", new Quantity(properties.defaultCpuRequest()));
     }
     if (spec.memoryLimitMb() != null) {
       Quantity memory = new Quantity(spec.memoryLimitMb() + "Mi");
@@ -283,6 +302,7 @@ public class KubernetesWorkloadRuntime implements WorkloadRuntime {
         .withLabels(labels)
         .endMetadata()
         .withNewSpec()
+        .withServiceAccountName(serviceAccount)
         .withAutomountServiceAccountToken(false)
         .addNewContainer()
         .withName(CONTAINER_NAME)
@@ -308,16 +328,23 @@ public class KubernetesWorkloadRuntime implements WorkloadRuntime {
         .withMountPath(spec.volumePath())
         .endVolumeMount()
         .endContainer()
-        .addNewVolume()
-        .withName("data")
-        .withNewPersistentVolumeClaim()
-        .withClaimName(claim)
-        .endPersistentVolumeClaim()
-        .endVolume()
+        .addToVolumes(dataVolume(claim))
         .endSpec()
         .endTemplate()
         .endSpec()
         .build();
+  }
+
+  private static io.fabric8.kubernetes.api.model.Volume dataVolume(String claim) {
+    io.fabric8.kubernetes.api.model.VolumeBuilder volume =
+        new io.fabric8.kubernetes.api.model.VolumeBuilder().withName("data");
+    return claim == null
+        ? volume.withNewEmptyDir().withSizeLimit(new Quantity("256Mi")).endEmptyDir().build()
+        : volume
+            .withNewPersistentVolumeClaim()
+            .withClaimName(claim)
+            .endPersistentVolumeClaim()
+            .build();
   }
 
   private Service service(String name, ContainerSpec spec) {

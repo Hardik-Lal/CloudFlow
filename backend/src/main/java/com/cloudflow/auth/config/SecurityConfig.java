@@ -120,6 +120,9 @@ public class SecurityConfig {
                     // Authenticated in the controllers: deploy tokens (CI) and HMAC (webhooks).
                     .requestMatchers("/api/v1/pipeline-hooks/**", "/api/v1/webhooks/github")
                     .permitAll()
+                    // Polled by the edge router; authenticated by a shared token in the controller.
+                    .requestMatchers(HttpMethod.GET, "/api/v1/internal/edge/config")
+                    .permitAll()
                     // WebSocket handshake; STOMP CONNECT carries the JWT (see WebSocketConfig).
                     .requestMatchers("/ws")
                     .permitAll()

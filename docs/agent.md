@@ -35,7 +35,7 @@ sequenceDiagram
     BE-->>UI: reply + action card
 ```
 
-## The seven tools
+## The eight tools
 
 | Tool | Kind | Permission | What it does |
 | --- | --- | --- | --- |
@@ -46,8 +46,7 @@ sequenceDiagram
 | `deploy_project` | change | request `DEPLOYMENT_TRIGGER`; approve the same, or `DEPLOYMENT_TRIGGER_PRODUCTION` in Production | Deploys the branch head or a given commit. |
 | `restart_service` | change | as above | Redeploys the commit that is running now. |
 | `rollback_deployment` | change (high risk) | as above | Returns to the previous successful deployment. |
-
-Scaling (`scale_service` in the plan) arrives with Kubernetes auto scaling (feature 4).
+| `scale_service` | change | as above | Sets the environment's autoscaling replicas (1–10), keeping its CPU target. Only for the Kubernetes target; otherwise the agent explains why. |
 
 ## Safety rules (and where they are enforced)
 
@@ -61,7 +60,7 @@ Scaling (`scale_service` in the plan) arrives with Kubernetes auto scaling (feat
 3. **Authorization is in Spring Boot.** Read tools call the existing services as the user, so the
    normal permission checks apply. Changes check the requester's permission when proposed, and the
    approver's permission (and the requester's again) immediately before running.
-4. **Changes need approval.** Every deploy, restart and rollback waits in `AWAITING_APPROVAL`.
+4. **Changes need approval.** Every deploy, restart, rollback and scale waits in `AWAITING_APPROVAL`.
    In Production the approver needs `DEPLOYMENT_TRIGGER_PRODUCTION` (Owner/Admin), so a Developer
    can ask for a production deploy but cannot run it alone. Approvals expire (15 minutes).
 5. **What is approved is what runs.** A rollback stores the exact target deployment id and a

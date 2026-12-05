@@ -9,7 +9,11 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.UUID;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 /**
  * One attempt to deploy an environment. Every step of the pipeline is persisted here, so status and
@@ -90,6 +94,11 @@ public class Deployment extends BaseEntity {
   /** GitHub Actions run id when triggered by a pipeline. */
   private Long pipelineRunId;
 
+  /** Non-secret variables for this deployment only (e.g. a fault switch for a canary demo). */
+  @JdbcTypeCode(SqlTypes.JSON)
+  @Column(nullable = false, updatable = false)
+  private Map<String, String> extraVariables = new LinkedHashMap<>();
+
   protected Deployment() {}
 
   private Deployment(
@@ -144,6 +153,29 @@ public class Deployment extends BaseEntity {
     rollback.vulnerabilitiesCritical = target.vulnerabilitiesCritical;
     rollback.vulnerabilitiesHigh = target.vulnerabilitiesHigh;
     return rollback;
+  }
+
+  /** A canary of the environment: it runs next to the serving deployment until promoted. */
+  public static Deployment canary(
+      UUID projectId,
+      UUID environmentId,
+      UUID triggeredBy,
+      String branch,
+      String commitSha,
+      Map<String, String> extraVariables) {
+    Deployment canary =
+        new Deployment(
+            projectId, environmentId, triggeredBy, TriggerType.CANARY, branch, commitSha, null);
+    canary.extraVariables = new LinkedHashMap<>(extraVariables);
+    return canary;
+  }
+
+  public boolean isCanary() {
+    return triggerType == TriggerType.CANARY;
+  }
+
+  public Map<String, String> getExtraVariables() {
+    return extraVariables == null ? Map.of() : Map.copyOf(extraVariables);
   }
 
   public void recordScan(ScanStatus status, Integer critical, Integer high) {

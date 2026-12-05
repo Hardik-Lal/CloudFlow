@@ -226,6 +226,7 @@ export type DeploymentStatus =
   | "BUILDING"
   | "DEPLOYING"
   | "HEALTH_CHECK"
+  | "CANARY"
   | "SUCCEEDED"
   | "FAILED"
   | "CANCELLED"
@@ -236,9 +237,10 @@ export const IN_PROGRESS_STATUSES: readonly DeploymentStatus[] = [
   "BUILDING",
   "DEPLOYING",
   "HEALTH_CHECK",
+  "CANARY",
 ];
 
-export type TriggerType = "MANUAL" | "PIPELINE" | "ROLLBACK";
+export type TriggerType = "MANUAL" | "PIPELINE" | "ROLLBACK" | "CANARY";
 
 export interface Deployment {
   id: string;

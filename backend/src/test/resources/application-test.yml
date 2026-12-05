@@ -28,3 +28,18 @@ cloudflow:
   monitoring:
     # Tests call the collector directly instead of waiting for the schedule.
     initial-delay: 1h
+  edge:
+    enabled: true
+    token: test-edge-token
+  preview:
+    # Tests drive the janitor directly.
+    cleanup-initial-delay: 1h
+  canary:
+    # Tests step rollouts directly, without waiting for the router to settle.
+    initial-delay: 1h
+    routing-settle: 0s
+    max-wait-factor: 1
+  autoscaling:
+    initial-delay: 1h
+  cost:
+    initial-delay: 1h

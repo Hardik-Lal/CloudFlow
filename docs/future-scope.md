@@ -3,12 +3,18 @@
 Phase 10 of the implementation plan asks to *explore* preview environments, multi-cloud support,
 canary releases, and cost optimization. This document records that exploration: how each feature
 would fit the current architecture, what already exists to build on, what would have to change, and
-the open risks. None of these features is implemented; the Kubernetes target (Phase 10) is the
-prototype that most of them build on.
+the open risks. It was written at the end of Phase 10, when none of them was implemented.
+
+> **Update (CloudFlow 2.0):** preview environments, canary releases and cost optimization have since
+> been built; see [previews.md](previews.md), [canary.md](canary.md) and [costs.md](costs.md). Their
+> sections below are kept as the original exploration. Multi-cloud support (§2) and scaling
+> CloudFlow itself (§5) remain future scope.
 
 The plan's longer list of future work (§9) is summarized at the end.
 
 ## 1. Pull-request preview environments
+
+*Implemented in CloudFlow 2.0 — see [previews.md](previews.md).*
 
 **Goal.** Every pull request gets a temporary environment with its own URL, created when the PR opens
 and removed when it closes.
@@ -55,6 +61,8 @@ the backend to every cluster's API server and nodes; per-provider load balancer 
 
 ## 3. Canary releases
 
+*Implemented in CloudFlow 2.0 — see [canary.md](canary.md).*
+
 **Goal.** Send a small share of traffic to a new version, watch its health, then promote or roll back
 automatically.
 
@@ -77,6 +85,8 @@ environment events.
 analysis needs request metrics from the application or the proxy.
 
 ## 4. Cost optimization
+
+*Implemented in CloudFlow 2.0 — see [costs.md](costs.md).*
 
 **Goal.** Show what each project and environment costs and reduce waste.
 

@@ -105,10 +105,43 @@ def test_plan_endpoint_rejects_unknown_arguments_and_needs_the_token(client: Tes
     assert response.status_code == 200
     body = response.json()
     assert body["tool"] == "deploy_project"
-    assert body["arguments"] == {"environment": "STAGING", "commitSha": None}
+    assert body["arguments"] == {
+        "environment": "STAGING",
+        "commitSha": None,
+        "minReplicas": None,
+        "maxReplicas": None,
+    }
     assert body["mode"] == "RULES"
 
     unauthorized = client.post(
         "/v1/agent/plan", json={"message": "hi"}, headers={"X-Internal-Token": "wrong"}
     )
     assert unauthorized.status_code == 401
+
+
+@pytest.mark.parametrize(
+    ("message", "low", "high"),
+    [
+        ("Scale staging between 2 and 5 replicas", 2, 5),
+        ("scale production to 3 replicas", 3, 3),
+        ("Autoscale dev 1-4", 1, 4),
+        ("scale staging to 50 replicas", None, None),
+        ("scale staging", None, None),
+    ],
+)
+def test_rules_extract_replicas(message: str, low: int | None, high: int | None) -> None:
+    plan = AgentPlanner(RecordingLlm(), llm_configured=False).plan(
+        AgentPlanRequest(message=message)
+    )
+    assert plan.tool == AgentTool.SCALE_SERVICE
+    assert plan.arguments.min_replicas == low
+    assert plan.arguments.max_replicas == high
+
+
+def test_scale_arguments_are_sent_in_camel_case() -> None:
+    plan = AgentPlanner(RecordingLlm(), llm_configured=False).plan(
+        AgentPlanRequest(message="scale staging between 2 and 4 replicas")
+    )
+    dumped = plan.model_dump(by_alias=True)["arguments"]
+    assert dumped["minReplicas"] == 2
+    assert dumped["maxReplicas"] == 4

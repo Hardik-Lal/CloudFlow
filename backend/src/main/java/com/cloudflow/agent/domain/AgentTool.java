@@ -24,7 +24,8 @@ public enum AgentTool {
   DEPLOY_PROJECT("deploy_project", "Deploy", true, true, Permission.DEPLOYMENT_TRIGGER),
   RESTART_SERVICE("restart_service", "Restart", true, true, Permission.DEPLOYMENT_TRIGGER),
   ROLLBACK_DEPLOYMENT(
-      "rollback_deployment", "Roll back", true, true, Permission.DEPLOYMENT_TRIGGER);
+      "rollback_deployment", "Roll back", true, true, Permission.DEPLOYMENT_TRIGGER),
+  SCALE_SERVICE("scale_service", "Scale", true, true, Permission.DEPLOYMENT_TRIGGER);
 
   private final String wireName;
   private final String label;

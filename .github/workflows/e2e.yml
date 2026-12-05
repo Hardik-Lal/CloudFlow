@@ -36,9 +36,10 @@ jobs:
             echo "DOCKER_SOCKET_GID=$(stat -c %g /var/run/docker.sock)"
             echo "CLOUDFLOW_S3_ACCESS_KEY=$(openssl rand -hex 16)"
             echo "CLOUDFLOW_S3_SECRET_KEY=$(openssl rand -hex 32)"
+            echo "CLOUDFLOW_EDGE_TOKEN=$(openssl rand -hex 32)"
           } >> .env
           # Later assignments win: drop the empty defaults from the example.
-          sed -i -E '/^(POSTGRES_PASSWORD=change-me|CLOUDFLOW_JWT_SECRET=|CLOUDFLOW_ENCRYPTION_KEY=|CLOUDFLOW_AI_INTERNAL_TOKEN=|GITHUB_CLIENT_ID=|GITHUB_CLIENT_SECRET=|DOCKER_SOCKET_GID=0|CLOUDFLOW_S3_ACCESS_KEY=|CLOUDFLOW_S3_SECRET_KEY=)$/d' .env
+          sed -i -E '/^(POSTGRES_PASSWORD=change-me|CLOUDFLOW_JWT_SECRET=|CLOUDFLOW_ENCRYPTION_KEY=|CLOUDFLOW_AI_INTERNAL_TOKEN=|GITHUB_CLIENT_ID=|GITHUB_CLIENT_SECRET=|DOCKER_SOCKET_GID=0|CLOUDFLOW_S3_ACCESS_KEY=|CLOUDFLOW_S3_SECRET_KEY=|CLOUDFLOW_EDGE_TOKEN=)$/d' .env
 
       - name: Start CloudFlow
         working-directory: infrastructure

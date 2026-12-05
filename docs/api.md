@@ -441,10 +441,61 @@ restart and roll back are stored as proposals and run only after approval. Full 
 
 Tools: `get_project_status`, `get_resource_metrics`, `get_deployment_logs`,
 `explain_deployment_failure` (need `DEPLOYMENT_READ`); `deploy_project`, `restart_service`,
-`rollback_deployment` (requesting needs `DEPLOYMENT_TRIGGER`; approving needs
+`rollback_deployment`, `scale_service` (requesting needs `DEPLOYMENT_TRIGGER`; approving needs
 `DEPLOYMENT_TRIGGER`, or `DEPLOYMENT_TRIGGER_PRODUCTION` in Production). Action statuses:
 `AWAITING_APPROVAL`, `APPROVED`, `RUNNING`, `SUCCEEDED`, `FAILED`, `REJECTED`, `EXPIRED`.
 Approvals expire after `cloudflow.agent.approval-ttl` (default 15 minutes).
+
+## Pull-request previews — CloudFlow 2.0
+
+Design: [previews.md](previews.md). `pull_request` webhooks (opened, reopened, synchronize,
+ready_for_review, closed) arrive on `POST /api/v1/webhooks/github`.
+
+| Method | Path | Permission | Description |
+| --- | --- | --- | --- |
+| GET | `/api/v1/projects/{projectId}/previews` | `DEPLOYMENT_READ` | All previews, newest PR first. |
+| POST | `/api/v1/projects/{projectId}/previews` | `DEPLOYMENT_TRIGGER` | `{ "pullRequestNumber": 4 }` for an open PR → queued preview. |
+| GET | `/api/v1/previews/{previewId}` | `DEPLOYMENT_READ` | One preview (`status`, `url`, `directUrl`, `commitSha`, `deployedCommitSha`, `logTail`, `expiresAt`). |
+| POST | `/api/v1/previews/{previewId}/redeploy` | `DEPLOYMENT_TRIGGER` | Rebuild from the current PR head. |
+| POST | `/api/v1/previews/{previewId}/cleanup` | `DEPLOYMENT_TRIGGER` | Remove workload, namespace, volume and image tag. |
+
+## Canary rollouts — CloudFlow 2.0
+
+Design: [canary.md](canary.md). Changes need `DEPLOYMENT_TRIGGER` (`_PRODUCTION` in Production).
+
+| Method | Path | Description |
+| --- | --- | --- |
+| POST | `/api/v1/environments/{environmentId}/canary-rollouts` | `{ commitSha?, stages?: [10,50,100], observationSeconds?, minRequests?, maxErrorRatePercent?, maxP95LatencyMs?, maxCpuPercent?, extraVariables?, syntheticTraffic? }` → `201`. `409` if one is active or nothing stable is running. |
+| GET | `/api/v1/environments/{environmentId}/canary-rollouts` | Latest 20 with stages and evidence. |
+| GET | `/api/v1/projects/{projectId}/canary-rollouts` | Latest 50 in the project. |
+| GET | `/api/v1/canary-rollouts/{rolloutId}` | One rollout. |
+| POST | `/api/v1/canary-rollouts/{rolloutId}/pause` · `/resume` · `/rollback` | Manual control. |
+| GET | `/api/v1/internal/edge/config?token=…` | Traefik dynamic configuration (edge router only; `401` without the right token, `404` when no token is configured). |
+
+## Autoscaling — CloudFlow 2.0
+
+Design: [autoscaling.md](autoscaling.md).
+
+| Method | Path | Permission | Description |
+| --- | --- | --- | --- |
+| GET | `/api/v1/projects/{projectId}/autoscaling` | `DEPLOYMENT_READ` | Every environment: `available`, `unavailableReason`, policy, live replicas. |
+| GET | `/api/v1/environments/{environmentId}/autoscaling` | `DEPLOYMENT_READ` | One environment. |
+| PUT | `/api/v1/environments/{environmentId}/autoscaling` | `DEPLOYMENT_TRIGGER` (`_PRODUCTION`) | `{ minReplicas, maxReplicas, cpuTargetPercent, memoryTargetPercent? }`; `422` when the environment cannot autoscale. |
+| DELETE | `/api/v1/environments/{environmentId}/autoscaling` | as PUT | Remove the HPA, back to 1 replica. |
+| GET | `/api/v1/environments/{environmentId}/autoscaling/events` | `DEPLOYMENT_READ` | Latest 100 scaling events. |
+
+## Cost optimization — CloudFlow 2.0
+
+Design: [costs.md](costs.md). Amounts are modeled estimates in USD.
+
+| Method | Path | Permission | Description |
+| --- | --- | --- | --- |
+| GET | `/api/v1/organizations/{organizationId}/costs/summary` | `DEPLOYMENT_READ` | Per-project totals and potential savings. |
+| GET | `/api/v1/projects/{projectId}/costs` | `DEPLOYMENT_READ` | Latest estimate (items, rates, assumptions, recommendations, 24 h usage trends). |
+| POST | `/api/v1/projects/{projectId}/costs/recalculate` | `DEPLOYMENT_READ` | Recalculate now. |
+| GET | `/api/v1/projects/{projectId}/cost-recommendations` | `DEPLOYMENT_READ` | All recommendations. |
+| POST | `/api/v1/cost-recommendations/{id}/review` | `ENV_WRITE` (`_PRODUCTION`); previews: `DEPLOYMENT_TRIGGER` | `{ decision: ACCEPT\|DISMISS, note? }`; `409` if already reviewed. |
+| POST | `/api/v1/cost-recommendations/{id}/explain` | `AI_USE` | Plain-language explanation (`LLM` or `RULES`). |
 
 ## Internal AI-service API (backend → ai-service only)
 
@@ -459,7 +510,8 @@ only on the platform network.
 | POST | `/v1/assistant/query` | Retrieval (cosine similarity via pgvector HNSW, filtered by project and environment) + structured answer. |
 | POST | `/v1/analysis/deployment` | Deployment analysis: retrieval driven by the failure reason and the last log lines. |
 | POST | `/v1/generate/{type}` | `{ filePath, content, explanation }` |
-| POST | `/v1/agent/plan` | `{ message, environments: [{ type, branch }] }` → `{ reply, tool, arguments: { environment, commitSha }, mode: "LLM" \| "RULES" }`. Works without a model key (keyword rules). |
+| POST | `/v1/agent/plan` | `{ message, environments: [{ type, branch }] }` → `{ reply, tool, arguments: { environment, commitSha, minReplicas, maxReplicas }, mode: "LLM" \| "RULES" }`. Works without a model key (keyword rules). |
+| POST | `/v1/costs/explain` | `{ recommendationType, title, evidence, savingsLow, savingsHigh, currency }` → `{ explanation, mode }`. Rules fallback without a key. |
 
 `503` means the model provider is not configured or failed.
 

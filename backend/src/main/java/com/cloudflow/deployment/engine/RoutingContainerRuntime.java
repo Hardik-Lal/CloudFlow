@@ -4,6 +4,7 @@ import com.cloudflow.environment.domain.DeploymentTarget;
 import java.io.Closeable;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
 import org.springframework.stereotype.Component;
@@ -74,6 +75,16 @@ public class RoutingContainerRuntime implements ContainerRuntime {
   @Override
   public void remove(String containerId) {
     owner(containerId).remove(containerId);
+  }
+
+  @Override
+  public void removeVolume(String volumeName) {
+    docker.removeVolume(volumeName);
+  }
+
+  @Override
+  public Map<String, String> containersWithLabel(String labelKey) {
+    return docker.containersWithLabel(labelKey);
   }
 
   private WorkloadRuntime forTarget(DeploymentTarget target) {
