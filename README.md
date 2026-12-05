@@ -55,7 +55,8 @@ To run each service from source, see [docs/deployment.md](docs/deployment.md#run
 | [docs/canary.md](docs/canary.md) | CloudFlow 2.0: canary deployments with metric gates |
 | [docs/autoscaling.md](docs/autoscaling.md) | CloudFlow 2.0: Kubernetes HPA autoscaling |
 | [docs/costs.md](docs/costs.md) | CloudFlow 2.0: cost estimates and recommendations |
-| [docs/future-scope.md](docs/future-scope.md) | Exploration of preview environments, multi-cloud, canary releases, cost optimization |
+| [docs/evaluation.md](docs/evaluation.md) | CloudFlow 2.0: measured demo results and load test |
+| [docs/future-scope.md](docs/future-scope.md) | Remaining future scope (multi-cloud, scaling CloudFlow itself) and the original Phase 10 exploration |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Branching strategy, commit conventions, coding standards |
 
 ## Implementation progress
