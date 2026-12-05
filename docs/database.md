@@ -39,10 +39,16 @@ erDiagram
     deployments |o--o| deployments : "rollback of"
     projects ||--o{ pipelines : has
     pipelines ||--o{ pipeline_runs : executes
+    pipeline_runs ||--o{ pipeline_run_jobs : "made of"
+    environments ||--o{ deploy_tokens : "CI credentials"
+    environments ||--o{ environment_events : timeline
+    deployments |o--o{ environment_events : "caused"
     environments ||--o{ health_check_results : probed
     projects ||--o{ ai_suggestions : receives
     projects ||--o{ artifacts : stores
     organizations ||--o{ audit_logs : records
+    projects ||..o{ ai_documents : "indexed for RAG (logical link)"
+    ai_documents ||--o{ ai_chunks : "split into"
 
     users {
         uuid id PK
@@ -204,7 +210,55 @@ erDiagram
         jsonb details
         timestamptz created_at
     }
+    pipeline_run_jobs {
+        uuid id PK
+        uuid run_id FK
+        bigint github_job_id UK
+        varchar name
+        varchar status
+        varchar conclusion
+        timestamptz started_at
+        timestamptz completed_at
+    }
+    deploy_tokens {
+        uuid id PK
+        uuid environment_id FK
+        varchar name
+        varchar token_hash UK
+        varchar token_prefix
+        uuid created_by FK
+        timestamptz last_used_at
+        timestamptz revoked_at
+    }
+    environment_events {
+        bigint id PK
+        uuid environment_id FK
+        uuid deployment_id FK
+        varchar type
+        varchar severity
+        varchar message
+        timestamptz created_at
+    }
+    ai_documents["ai.documents"] {
+        uuid id PK
+        uuid project_id
+        varchar source_type
+        varchar source_ref
+        char content_hash
+        jsonb metadata
+        timestamptz indexed_at
+    }
+    ai_chunks["ai.chunks"] {
+        bigint id PK
+        uuid document_id FK
+        int chunk_index
+        text content
+        vector embedding
+    }
 ```
+
+`ai.documents.project_id` is a logical link only: the AI service owns the `ai` schema and keeps
+no foreign key into the backend's tables.
 
 ## Table reference
 
@@ -288,6 +342,11 @@ Postgres advisory lock so concurrent instances do not race.
 
 ```mermaid
 erDiagram
+    projects ||--o{ agent_sessions : "agent chats"
+    agent_sessions ||--o{ agent_messages : contains
+    agent_sessions ||--o{ agent_actions : proposes
+    agent_actions ||--o{ agent_action_approvals : "approved via"
+    agent_actions |o--o| deployments : "may start"
     projects ||--o{ preview_environments : "one per open PR"
     environments ||--o{ canary_rollouts : "one active at a time"
     canary_rollouts ||--o{ canary_rollout_stages : "10 / 50 / 100 %"
