@@ -140,7 +140,9 @@ has an `.env.example` file.
 | `CLOUDFLOW_GITHUB_WEBHOOK_SECRET` | empty | Optional GitHub webhook secret (see `.env.example`) |
 | `CLOUDFLOW_AI_INTERNAL_TOKEN` | — (required) | Shared secret between the backend and the AI service (`openssl rand -hex 32`) |
 | `OPENAI_API_KEY` | empty | OpenAI API key. Empty disables AI features only. |
-| `OPENAI_CHAT_MODEL` / `OPENAI_EMBEDDING_MODEL` | `gpt-5.4-mini` / `text-embedding-3-small` | Models used by the AI service (embeddings must be 1536-dimensional) |
+| `OPENAI_CHAT_MODEL` / `OPENAI_EMBEDDING_MODEL` | `gpt-5.4-mini` / `text-embedding-3-small` | Models used by the AI service (embeddings are stored with 1536 dimensions) |
+| `OPENAI_BASE_URL` | empty | Any OpenAI-compatible server instead of OpenAI, e.g. Ollama on the host: `http://host.docker.internal:11434/v1` (with `OPENAI_API_KEY=ollama`, `OPENAI_CHAT_MODEL=qwen2.5:7b-instruct`, `OPENAI_EMBEDDING_MODEL=nomic-embed-text`). |
+| `OPENAI_EMBEDDING_SEND_DIMENSIONS` | `true` | Set `false` for embedding models with a fixed smaller size (e.g. `nomic-embed-text`, 768): vectors are zero-padded to 1536, which keeps cosine similarity unchanged. |
 | `PROMETHEUS_PORT` / `GRAFANA_PORT` | `9090` / `3001` | Monitoring ports (bound to 127.0.0.1) |
 | `GRAFANA_ADMIN_PASSWORD` | `change-me` | Grafana admin password |
 | `CLOUDFLOW_SCAN_ENABLED` / `CLOUDFLOW_SCAN_BLOCK_ON_CRITICAL` | `true` / `false` | Image scanning (Phase 9) |

@@ -41,15 +41,29 @@ class OpenAiLlmClient:
         vectors: list[list[float]] = []
         try:
             for start in range(0, len(texts), self._EMBED_BATCH):
+                extra = (
+                    {"dimensions": self._settings.embedding_dimensions}
+                    if self._settings.embedding_send_dimensions
+                    else {}
+                )
                 response = client.embeddings.create(
                     model=self._settings.embedding_model,
                     input=texts[start : start + self._EMBED_BATCH],
-                    dimensions=self._settings.embedding_dimensions,
+                    **extra,
                 )
-                vectors.extend(item.embedding for item in response.data)
+                vectors.extend(self._fit(item.embedding) for item in response.data)
         except APIError as e:
             raise LlmUnavailableError(f"Embedding request failed: {e.message}") from e
         return vectors
+
+    def _fit(self, vector: list[float]) -> list[float]:
+        """Zero-pad a smaller vector to the column size; padding does not change cosine distance."""
+        size = self._settings.embedding_dimensions
+        if len(vector) > size:
+            raise LlmUnavailableError(
+                f"The embedding model returns {len(vector)} dimensions; the store holds {size}"
+            )
+        return list(vector) + [0.0] * (size - len(vector))
 
     def complete_json(
         self, system: str, user: str, schema_name: str, schema: dict[str, Any]
