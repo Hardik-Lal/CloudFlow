@@ -5,6 +5,15 @@ from typing import Any
 
 from app.rag.store import RetrievedChunk
 
+#: Added to every system prompt by the model client. Local open-source models (e.g. Qwen) otherwise
+#: drift into other languages or Markdown, which the UI shows as raw symbols.
+OUTPUT_RULES = """Output rules:
+- Write every text field in English, whatever language the question or the evidence uses.
+- Use plain sentences without Markdown: no headings (#), bold (**), bullets or backticks.
+  Generated file content is the only exception and is returned exactly as the file should be.
+- Be concise: an answer or explanation of at most about 150 words, at most 5 actions.
+"""
+
 SYSTEM_ASSISTANT = """You are the troubleshooting assistant of CloudFlow, an internal developer \
 platform that builds and deploys applications as Docker containers.
 

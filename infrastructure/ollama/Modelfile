@@ -1,0 +1,6 @@
+# qwen2.5:7b-instruct with a context window large enough for CloudFlow's RAG prompts.
+# Ollama's default (2048 tokens) silently drops the start of longer prompts, including the
+# system instructions. Create with: ollama create cloudflow-qwen2.5 -f infrastructure/ollama/Modelfile
+FROM qwen2.5:7b-instruct
+PARAMETER num_ctx 16384
+PARAMETER temperature 0.2
